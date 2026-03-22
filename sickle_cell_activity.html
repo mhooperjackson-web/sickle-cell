@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sickle Cell Disease — Interactive Activity</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #e2ddd6;
+    --text: #1a1814;
+    --muted: #706a62;
+    --hint: #a89e94;
+    --green-bg: #e6f4e6; --green-text: #1e6b1e; --green-border: #b8ddb8;
+    --amber-bg: #fef3dc; --amber-text: #7a4e0a; --amber-border: #f5d98e;
+    --red-bg: #fce8e8; --red-text: #8b1f1f; --red-border: #f0b8b8;
+    --blue-bg: #e8f0fe; --blue-text: #1a4a8a; --blue-border: #b8d0f8;
+    --accent: #2d6a4f;
+    --accent-light: #d8ede4;
+    font-size: 15px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+  .header {
+    background: var(--accent);
+    padding: 2rem 2rem 1.5rem;
+    color: #fff;
+  }
+  .header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+  .header p { font-size: 0.85rem; opacity: .8; margin-top: 4px; }
+  .tab-bar {
+    display: flex; gap: 0; overflow-x: auto;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+  }
+  .tab {
+    padding: 12px 18px; border: none; background: none;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer; white-space: nowrap;
+    border-bottom: 2.5px solid transparent; transition: all .15s; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .content { padding: 1.5rem; max-width: 820px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1rem;
+  }
+  .card-label {
+    font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--hint); margin-bottom: 8px;
+  }
+  .intro-text { font-size: 14px; line-height: 1.75; color: var(--muted); margin-bottom: 1.25rem; }
+  .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+
+  /* Badges */
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 5px; margin: 2px;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+  .badge-red   { background: var(--red-bg);   color: var(--red-text);   border: 1px solid var(--red-border); }
+  .badge-blue  { background: var(--blue-bg);  color: var(--blue-text);  border: 1px solid var(--blue-border); }
+
+  /* Cell visuals */
+  .cell-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+
+  /* Genotype rows */
+  .geno-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .geno-row:last-child { border-bottom: none; }
+  .geno-code { font-family: 'DM Mono', monospace; font-size: 1.2rem; font-weight: 500; width: 36px; color: var(--text); }
+
+  /* Punnett */
+  .parent-selector { display: flex; gap: 1.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .parent-group label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .parent-btns { display: flex; gap: 6px; }
+  .parent-btn {
+    padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface2);
+    font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500;
+    cursor: pointer; color: var(--text); transition: all .15s;
+  }
+  .parent-btn:hover { border-color: var(--accent); }
+  .parent-btn.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .punnett-grid {
+    display: grid; grid-template-columns: 40px 1fr 1fr;
+    grid-template-rows: 40px 1fr 1fr;
+    gap: 5px; width: fit-content; margin: 0 auto 1.25rem;
+  }
+  .ph { display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; }
+  .ph.p1 { color: #1a4a8a; }
+  .ph.p2 { color: #7a4e0a; }
+  .pcell {
+    width: 90px; height: 72px; border-radius: 8px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; cursor: pointer; transition: transform .12s;
+    font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 600;
+  }
+  .pcell:hover { transform: scale(1.04); }
+  .pcell-sub { font-family: 'DM Sans', monospace; font-size: 10px; font-weight: 500; margin-top: 3px; opacity: .8; }
+  .cell-aa { background: var(--green-bg); color: var(--green-text); }
+  .cell-as { background: var(--amber-bg); color: var(--amber-text); }
+  .cell-ss { background: var(--red-bg);   color: var(--red-text);   }
+  .result-row { display: flex; align-items: center; gap: 10px; margin: 5px 0; font-size: 13px; }
+  .result-bar-fill { height: 16px; border-radius: 4px; transition: width .45s ease; min-width: 4px; }
+  .info-reveal {
+    background: var(--blue-bg); border: 1px solid var(--blue-border);
+    border-radius: 8px; padding: 10px 14px; margin-top: .75rem;
+    font-size: 13px; color: var(--blue-text); line-height: 1.6; display: none;
+  }
+
+  /* Selection */
+  .env-toggle { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .env-btn {
+    flex: 1; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--muted); transition: all .2s; text-align: center; font-weight: 500;
+  }
+  .env-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .pop-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, 28px);
+    gap: 5px; padding: 1rem; background: var(--surface2);
+    border-radius: 8px; margin-bottom: .75rem;
+  }
+  .person {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer; transition: all .35s;
+    position: relative;
+  }
+  .person.dead { opacity: .28; filter: grayscale(1); }
+  .stat-row { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+
+  /* Think box */
+  .think-box {
+    background: var(--accent-light); border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0; padding: 10px 14px;
+    font-size: 13px; color: var(--accent); margin-top: 1rem; line-height: 1.6;
+  }
+
+  /* Quiz */
+  .quiz-q {
+    background: var(--surface2); border-radius: 10px;
+    padding: 1rem; margin-bottom: 1rem;
+  }
+  .quiz-text { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 6px; }
+  .quiz-opt {
+    padding: 9px 13px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; text-align: left; color: var(--text);
+    transition: all .15s;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-light); }
+  .quiz-opt.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .quiz-opt.wrong   { background: var(--red-bg);   border-color: var(--red-border);   color: var(--red-text); }
+  .explain { font-size: 12px; color: var(--muted); margin-top: 7px; line-height: 1.5; display: none; }
+  .score-box { text-align: center; padding: 2rem 0 1rem; }
+  .score-num { font-size: 3rem; font-weight: 600; color: var(--accent); }
+  .score-msg { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .btn {
+    margin-top: 1.25rem; padding: 10px 22px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer;
+    color: var(--text); transition: all .15s;
+  }
+  .btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧬 Sickle Cell Disease — Interactive Activity</h1>
+  <p>Genetics, Natural Selection &amp; Evolution for Middle School Science</p>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="showPanel('intro', this)">What is it?</button>
+  <button class="tab" onclick="showPanel('genetics', this)">Punnett Square</button>
+  <button class="tab" onclick="showPanel('selection', this)">Natural Selection</button>
+  <button class="tab" onclick="showPanel('quiz', this)">Quiz</button>
+</div>
+
+<div class="content">
+
+  <!-- PANEL 1 -->
+  <div id="panel-intro" class="panel active">
+    <p class="section-title">What is sickle cell disease?</p>
+    <p class="intro-text">Normal red blood cells are round and flexible — they slip through tiny blood vessels carrying oxygen. In sickle cell disease, cells become stiff and crescent-shaped. They get stuck, block blood flow, and cause painful damage to organs and joints.</p>
+
+    <div class="cell-grid">
+      <div class="card" style="text-align:center">
+        <div class="card-label">Normal red blood cell</div>
+        <svg viewBox="0 0 140 100" width="100%">
+          <ellipse cx="70" cy="50" rx="50" ry="34" fill="#fcd5d5" stroke="#c0534a" stroke-width="1.5"/>
+          <ellipse cx="70" cy="50" rx="32" ry="17" fill="#e89090" opacity=".4"/>
+          <text font-family="DM Sans,sans-serif" font-size="11" fill="#706a62" x="70" y="92" text-anchor="middle">Round &amp; flexible</text>
+        </svg>
+      </div>
+      <div class="card" style="text-align:center">
+        <div class="card-label">Sickle cell</div>
+        <svg viewBox="0 0 140 100" width="100%">
+          <path d="M22,56 Q42,18 90,34 Q115,44 112,60 Q100,82 70,75 Q38,68 22,56Z" fill="#c9ccf8" stroke="#3b47b0" stroke-width="1.5"/>
+          <text font-family="DM Sans,sans-serif" font-size="11" fill="#706a62" x="70" y="92" text-anchor="middle">Stiff &amp; crescent-shaped</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">The three genotypes</div>
+      <div class="geno-row">
+        <span class="geno-code">AA</span>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">Unaffected</div><div style="font-size:12px;color:var(--muted)">Two normal alleles — healthy round red blood cells</div></div>
+        <span class="badge badge-green">Healthy</span>
+      </div>
+      <div class="geno-row">
+        <span class="geno-code">AS</span>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">Sickle cell trait (carrier)</div><div style="font-size:12px;color:var(--muted)">One of each allele — makes both types of haemoglobin, usually healthy</div></div>
+        <span class="badge badge-amber">Carrier</span>
+      </div>
+      <div class="geno-row" style="border-bottom:none">
+        <span class="geno-code">SS</span>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">Sickle cell disease</div><div style="font-size:12px;color:var(--muted)">Two sickle alleles — painful crises, organ damage</div></div>
+        <span class="badge badge-red">Affected</span>
+      </div>
+    </div>
+
+    <div class="think-box">💭 A carrier (AS) has one sickle allele but is usually healthy. How is that different from typical dominant and recessive traits you've learned about?</div>
+  </div>
+
+  <!-- PANEL 2 -->
+  <div id="panel-genetics" class="panel">
+    <p class="section-title">Punnett Square Explorer</p>
+    <p class="intro-text">Choose a genotype for each parent. The Punnett Square shows all possible offspring. Click any result cell to learn about that genotype!</p>
+
+    <div class="parent-selector">
+      <div class="parent-group">
+        <label>Parent 1</label>
+        <div class="parent-btns">
+          <button class="parent-btn selected" onclick="setP(1,'AA',this)">AA</button>
+          <button class="parent-btn" onclick="setP(1,'AS',this)">AS</button>
+          <button class="parent-btn" onclick="setP(1,'SS',this)">SS</button>
+        </div>
+      </div>
+      <div class="parent-group">
+        <label>Parent 2</label>
+        <div class="parent-btns">
+          <button class="parent-btn" onclick="setP(2,'AA',this)">AA</button>
+          <button class="parent-btn selected" onclick="setP(2,'AS',this)">AS</button>
+          <button class="parent-btn" onclick="setP(2,'SS',this)">SS</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto">
+      <div class="punnett-grid" id="pgrid"></div>
+      <div id="presults" style="margin-top:1rem"></div>
+      <div class="info-reveal" id="cell-info"></div>
+    </div>
+
+    <div class="think-box">💭 Try AS × AS. What fraction of children might have sickle cell disease? Now try AA × SS — what genotype will every child be?</div>
+  </div>
+
+  <!-- PANEL 3 -->
+  <div id="panel-selection" class="panel">
+    <p class="section-title">Why is the S allele common in Africa?</p>
+    <p class="intro-text">If sickle cell disease is harmful, why doesn't the S allele disappear? The answer is <strong>malaria</strong>. AS carriers are protected from malaria — giving the S allele a survival advantage in regions where malaria is common.</p>
+
+    <div class="env-toggle">
+      <button class="env-btn active" id="btn-africa" onclick="setEnv('africa')">🌍 Central Africa — malaria present</button>
+      <button class="env-btn" id="btn-europe" onclick="setEnv('europe')">🌨 Northern Europe — no malaria</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label" style="margin-bottom:6px">Population of 40 people — click anyone to see their outcome</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+        <span class="badge badge-green">● AA</span>
+        <span class="badge badge-amber">● AS</span>
+        <span class="badge badge-red">● SS</span>
+      </div>
+      <div class="pop-grid" id="pop-grid"></div>
+      <div id="pop-stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Why this happens</div>
+      <p id="sel-text" style="font-size:13px;color:var(--muted);line-height:1.7;margin-top:4px"></p>
+    </div>
+
+    <div class="think-box" id="sel-think"></div>
+  </div>
+
+  <!-- PANEL 4 -->
+  <div id="panel-quiz" class="panel">
+    <p class="section-title">Test your knowledge!</p>
+    <div id="quiz-wrap"></div>
+    <div id="quiz-score" style="display:none" class="score-box">
+      <div class="score-num" id="snm"></div>
+      <div class="score-msg" id="smsg"></div>
+      <button class="btn" onclick="resetQuiz()">Try again ↺</button>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── TABS ──────────────────────────────
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'genetics') buildPunnett();
+  if (id === 'selection') { survCache = null; buildPop(); }
+  if (id === 'quiz') buildQuiz();
+}
+
+// ── PUNNETT ───────────────────────────
+let p1 = 'AA', p2 = 'AS';
+function gametes(g) { return g === 'AA' ? ['A','A'] : g === 'AS' ? ['A','S'] : ['S','S']; }
+function combine(a, b) { return [a,b].sort().join(''); }
+const cClass = { AA:'cell-aa', AS:'cell-as', SS:'cell-ss' };
+const cLabel = { AA:'Unaffected', AS:'Carrier', SS:'Disease' };
+const cInfo = {
+  AA: ['Healthy — two normal alleles', 'badge-green', 'This person has two A alleles. They produce healthy, round red blood cells. No sickle cell disease. In a malaria region they may be at higher risk from malaria than AS carriers.'],
+  AS: ['Sickle cell trait — carrier', 'badge-amber', 'One A and one S allele. They make both types of haemoglobin and are usually healthy. In malaria regions, this genotype is actually protective — sickled cells trap the malaria parasite, clearing it from the body.'],
+  SS: ['Sickle cell disease', 'badge-red', 'Two S alleles. Red blood cells become sickle-shaped and rigid, causing blockages, painful crises, and organ damage. Modern medical treatment can help people with SS live longer lives.']
+};
+const barColors = { AA:'#1e6b1e', AS:'#7a4e0a', SS:'#8b1f1f' };
+
+function buildPunnett() {
+  const g1 = gametes(p1), g2 = gametes(p2);
+  const counts = { AA:0, AS:0, SS:0 };
+  let html = '<div></div>';
+  g2.forEach(g => html += `<div class="ph p1">${g}</div>`);
+  g1.forEach(ga => {
+    html += `<div class="ph p2">${ga}</div>`;
+    g2.forEach(gb => {
+      const c = combine(ga, gb); counts[c]++;
+      html += `<div class="pcell ${cClass[c]}" onclick="showCellInfo('${c}')">${c}<div class="pcell-sub">${cLabel[c]}</div></div>`;
+    });
+  });
+  document.getElementById('pgrid').innerHTML = html;
+
+  let rhtml = '<div class="card-label">Outcome breakdown</div>';
+  Object.entries(counts).forEach(([k,v]) => {
+    rhtml += `<div class="result-row">
+      <span style="font-family:'DM Mono',monospace;font-size:13px;font-weight:500;width:30px">${k}</span>
+      <div class="result-bar-fill" style="width:${v/4*160}px;background:${barColors[k]};opacity:.65"></div>
+      <span style="font-size:13px;color:var(--muted)">${v}/4 = ${v*25}%</span>
+    </div>`;
+  });
+  document.getElementById('presults').innerHTML = rhtml;
+  document.getElementById('cell-info').style.display = 'none';
+}
+
+function showCellInfo(g) {
+  const [title, badge, body] = cInfo[g];
+  const box = document.getElementById('cell-info');
+  box.innerHTML = `<span class="badge ${badge}" style="margin-bottom:6px;display:inline-block">${title}</span><p style="margin-top:4px">${body}</p>`;
+  box.style.display = 'block';
+}
+
+function setP(n, val, btn) {
+  if (n === 1) { p1 = val; document.querySelectorAll('.parent-selector .parent-group:first-child .parent-btn').forEach(b => b.classList.remove('selected')); }
+  else { p2 = val; document.querySelectorAll('.parent-selector .parent-group:last-child .parent-btn').forEach(b => b.classList.remove('selected')); }
+  btn.classList.add('selected');
+  buildPunnett();
+  document.getElementById('cell-info').style.display = 'none';
+}
+
+// ── SELECTION ─────────────────────────
+let env = 'africa', survCache = null;
+const pop = [];
+for (let i=0;i<20;i++) pop.push('AA');
+for (let i=0;i<15;i++) pop.push('AS');
+for (let i=0;i<5;i++)  pop.push('SS');
+pop.sort(() => Math.random()-.5);
+
+function calcSurv(g, env) {
+  if (env === 'africa') return g === 'AA' ? Math.random()>.6 : g === 'AS' ? true : false;
+  return g === 'AA' ? true : g === 'AS' ? Math.random()>.05 : Math.random()>.7;
+}
+
+const pEmoji = { AA:'🟢', AS:'🟡', SS:'🔴' };
+const pName  = { AA:'AA (Unaffected)', AS:'AS (Carrier)', SS:'SS (Disease)' };
+
+function buildPop() {
+  if (!survCache) survCache = pop.map(g => calcSurv(g, env));
+  const colMap = { AA:'#1e6b1e', AS:'#7a4e0a', SS:'#8b1f1f' };
+  const gridHtml = pop.map((g,i) => {
+    const alive = survCache[i];
+    return `<div class="person${alive?'':' dead'}" style="background:${colMap[g]}22;border:2px solid ${colMap[g]}55" title="${pName[g]}" onclick="clickPerson('${g}',${i})">${pEmoji[g]}</div>`;
+  }).join('');
+  document.getElementById('pop-grid').innerHTML = gridHtml;
+
+  const sv={AA:0,AS:0,SS:0}, tot={AA:0,AS:0,SS:0};
+  pop.forEach((g,i) => { tot[g]++; if(survCache[i]) sv[g]++; });
+  document.getElementById('pop-stats').innerHTML =
+    `<div class="stat-row">AA: ${sv.AA}/${tot.AA} survive &nbsp;·&nbsp; AS: ${sv.AS}/${tot.AS} survive &nbsp;·&nbsp; SS: ${sv.SS}/${tot.SS} survive</div>`;
+
+  const texts = {
+    africa: 'In sub-Saharan Africa, the malaria parasite is common. When it invades red blood cells of an AS carrier, those cells sickle and die — trapping the parasite. AS individuals survive malaria far more often than AA individuals. Over many generations, AS people reproduce more, passing on the S allele. Even though SS individuals are harmed, the S allele stays common because the AS advantage outweighs the SS disadvantage.',
+    europe: 'In Northern Europe, malaria does not exist. The S allele gives no survival advantage here. SS individuals experience sickle cell disease with no benefit to offset it. Over generations, natural selection would work against the S allele, making it rarer in the population.'
+  };
+  const thinks = {
+    africa: '💭 Why might the S allele be useful in Africa but harmful elsewhere? What does this tell you about how the environment shapes which genes are "good"?',
+    europe: '💭 If malaria were completely eliminated worldwide, what do you predict would happen to the frequency of the S allele over many generations?'
+  };
+  document.getElementById('sel-text').textContent = texts[env];
+  document.getElementById('sel-think').textContent = thinks[env];
+}
+
+function clickPerson(g, i) {
+  const alive = survCache[i];
+  const msgs = { africa: {
+    AA: alive ? 'Survived malaria this time — but AA people are at serious risk with no protection.' : 'Died from malaria. AA individuals have normal haemoglobin but no defence against the malaria parasite.',
+    AS: 'Survived! When malaria parasites invaded, the sickled cells trapped and destroyed them. AS carriers have a big advantage in malaria regions.',
+    SS: 'Has sickle cell disease and did not survive. SS individuals face both the disease and malaria.'
+  }, europe: {
+    AA: 'Perfectly healthy! No malaria threat here, and AA individuals have fully normal red blood cells.',
+    AS: alive ? 'Healthy carrier — no malaria threat in this region.' : 'Experienced some sickle cell symptoms. With modern treatment they can live normally.',
+    SS: alive ? 'Has sickle cell disease but received modern treatment and survived.' : 'Sickle cell disease without access to sufficient treatment.'
+  }};
+  alert(pName[g] + '\n\n' + msgs[env][g]);
+}
+
+function setEnv(e) {
+  env = e; survCache = null;
+  document.getElementById('btn-africa').classList.toggle('active', e==='africa');
+  document.getElementById('btn-europe').classList.toggle('active', e==='europe');
+  buildPop();
+}
+
+// ── QUIZ ──────────────────────────────
+const Qs = [
+  { q:'What shape do sickle cells take that causes problems in blood vessels?', opts:['Round and flexible','Crescent/sickle shaped','Square and rigid','Oval and smooth'], ans:1, ex:'Sickle cells become stiff and crescent-shaped, getting stuck in narrow blood vessels and blocking blood flow.' },
+  { q:'A person with genotype AS will...', opts:['Have sickle cell disease','Be completely immune to all disease','Usually be healthy but can pass the S allele on','Never experience any symptoms ever'], ans:2, ex:'AS individuals have sickle cell trait — usually healthy, carrying both the A and S alleles.' },
+  { q:'Why is the S allele more common in Africa than in Europe?', opts:['African populations are older','AS carriers are protected from malaria, so the S allele stays common','The S allele appeared more recently in Europe','European doctors removed the allele'], ans:1, ex:'In malaria regions, AS carriers survive malaria far better than AA individuals, so the S allele is maintained in the population.' },
+  { q:'Two AS parents have a child. What is the probability of that child having sickle cell disease (SS)?', opts:['0% — AS parents cannot pass S alleles','25% — one in four chance','50% — half the children','100% — all children'], ans:1, ex:'AS × AS produces: 1 AA, 2 AS, 1 SS — so a 25% (1 in 4) chance of SS.' },
+  { q:'Natural selection means...', opts:['Scientists choose which organisms survive','Individuals with useful traits for their environment survive and reproduce more','Random chance alone determines survival','Only the biggest and strongest survive'], ans:1, ex:'Natural selection: traits that help survival in a specific environment become more common over generations because those individuals reproduce more.' },
+  { q:'Parents AA and SS have children. What genotype will ALL their children be?', opts:['AA','SS','AS','A random mix of all three'], ans:2, ex:'AA parent contributes only A gametes; SS contributes only S gametes — every child receives one of each: AS.' },
+];
+let answers = [];
+
+function buildQuiz() {
+  if (answers.length === Qs.length) return;
+  answers = new Array(Qs.length).fill(null);
+  document.getElementById('quiz-score').style.display = 'none';
+  document.getElementById('quiz-wrap').innerHTML = Qs.map((q,qi) => `
+    <div class="quiz-q" id="qq-${qi}">
+      <div class="quiz-text">${qi+1}. ${q.q}</div>
+      <div class="quiz-opts">
+        ${q.opts.map((o,oi) => `<button class="quiz-opt" id="qo-${qi}-${oi}" onclick="answer(${qi},${oi})">${o}</button>`).join('')}
+      </div>
+      <div class="explain" id="ex-${qi}"></div>
+    </div>`).join('');
+}
+
+function answer(qi, oi) {
+  if (answers[qi] !== null) return;
+  answers[qi] = oi;
+  const q = Qs[qi];
+  document.querySelectorAll(`[id^="qo-${qi}-"]`).forEach((b,i) => {
+    b.disabled = true;
+    if (i === q.ans) b.classList.add('correct');
+    else if (i === oi) b.classList.add('wrong');
+  });
+  const ex = document.getElementById(`ex-${qi}`);
+  ex.textContent = '→ ' + q.ex;
+  ex.style.display = 'block';
+  if (answers.filter(a => a !== null).length === Qs.length) setTimeout(showScore, 400);
+}
+
+function showScore() {
+  const correct = answers.filter((a,i) => a === Qs[i].ans).length;
+  document.getElementById('snm').textContent = correct + ' / ' + Qs.length;
+  const msgs = ['Keep going — review the tabs and try again!','Almost there — good effort!','Nice work!','Great job!','Excellent!','Perfect score — genetics expert! 🎉'];
+  document.getElementById('smsg').textContent = msgs[Math.min(correct, msgs.length-1)];
+  document.getElementById('quiz-score').style.display = 'block';
+}
+
+function resetQuiz() {
+  answers = [];
+  buildQuiz();
+}
+
+// init
+buildPunnett();
+buildPop();
+buildQuiz();
+</script>
+</body>
+</html>
